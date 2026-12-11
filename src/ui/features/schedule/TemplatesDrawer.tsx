@@ -83,6 +83,7 @@ export function TemplatesDrawer({ open, onClose, presetWeekday }: { open: boolea
             </Select>
           </Field>
         </div>
+        {!cls && student && s.courses.length > courses.length && <div className="muted" style={{ fontSize: 12, margin: "-4px 0 10px" }}>这里只列出{student.name}已报的课程。想排别的课（比如刚新建的），先到学员资料的「所学课程」里勾上。</div>}
         <div className="grid-2">
           <Field label="每周">
             <Select value={wd} onChange={(e) => setWd(Number(e.target.value))}>

@@ -71,6 +71,7 @@ export interface Store extends StudentProfileActions, LearningRecordActions {
   addPayment(input: Omit<Payment, "id">): void;
   removePayment(id: ID): void;
   /* 课表 / 课程 / 老师 */
+  /** startDate 不传 = 从今天起生效 */
   addTemplate(input: Omit<LessonTemplate, "id" | "active">): void;
   updateTemplate(id: ID, patch: Partial<LessonTemplate>): void;
   removeTemplate(id: ID): void;
@@ -331,7 +332,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     addTemplate(input) {
-      commit({ templates: [...get().s.templates, { id: uid("tp"), active: true, ...input }] });
+      commit({ templates: [...get().s.templates, { id: uid("tp"), active: true, ...input, startDate: input.startDate || todayISO() }] });
     },
     updateTemplate(id, patch) {
       commit({ templates: get().s.templates.map((t) => (t.id === id ? { ...t, ...patch } : t)) });

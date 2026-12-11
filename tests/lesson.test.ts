@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { emptyState, type State } from "@/core/types";
+import { emptyState, normalizeState, type State } from "@/core/types";
+import { createdDateOfId } from "@/core/id";
 import { cancelLesson, completeLesson, copyFromLastWeek, lessonsOn, logLesson, suggestionsFor, undoLesson } from "@/core/lesson";
 import { addDays, weekdayOf } from "@/core/date";
 
@@ -158,5 +159,49 @@ describe("改期到下周同一个星期几", () => {
     const items = lessonsOn({ ...s, lessons: r.lessons }, nextWeek);
     expect(items).toHaveLength(2);
     expect(items.filter((l) => l.virtual)).toHaveLength(1);
+  });
+});
+
+describe("固定课表生效起始日", () => {
+  it("起始日之前不生成课，当天及之后才生成", () => {
+    const s = base();
+    s.templates = [{ ...s.templates[0]!, startDate: TODAY }];
+    expect(lessonsOn(s, addDays(TODAY, -7))).toHaveLength(0);
+    expect(lessonsOn(s, TODAY)).toHaveLength(1);
+    expect(lessonsOn(s, addDays(TODAY, 7))).toHaveLength(1);
+  });
+
+  it("班课模板同样受起始日限制", () => {
+    const s = base();
+    s.classes = [{ id: "k1", name: "班", courseId: "c1", studentIds: ["s1"], deductOnAbsence: true, active: true }];
+    s.templates = [{ id: "tpk", studentId: "", classId: "k1", courseId: "c1", weekday: weekdayOf(TODAY), time: "20:00", active: true, startDate: TODAY }];
+    expect(lessonsOn(s, addDays(TODAY, -7))).toHaveLength(0);
+    expect(lessonsOn(s, TODAY)).toHaveLength(1);
+  });
+
+  it("起始日之前已经打过卡的课仍然保留", () => {
+    const s = base();
+    const past = addDays(TODAY, -7);
+    s.templates = [{ ...s.templates[0]!, startDate: TODAY }];
+    s.lessons = [{ id: "l1", studentId: "s1", courseId: "c1", date: past, time: "16:00", status: "done", units: 1, price: 280, source: "template", templateId: "tp1", createdAt: "" }];
+    expect(lessonsOn(s, past)).toHaveLength(1);
+  });
+
+  it("老存档：从 uid 里还原创建日作为起始日；还原不了的保持不限", () => {
+    const created = new Date(2026, 11, 5, 15, 30).getTime();
+    const id = `tp_${created.toString(36)}abc123`;
+    expect(createdDateOfId(id)).toBe("2026-12-05");
+    expect(createdDateOfId("tp1")).toBeUndefined();
+    expect(createdDateOfId("tp_zzzzzzzzabc123")).toBeUndefined();
+    const s = base();
+    s.templates = [
+      { id, studentId: "s1", courseId: "c1", weekday: 6, time: "10:00", active: true },
+      { id: "tp1", studentId: "s1", courseId: "c1", weekday: 0, time: "10:00", active: true },
+      { id: "tp_keep", studentId: "s1", courseId: "c1", weekday: 0, time: "11:00", active: true, startDate: "2026-01-01" },
+    ];
+    const n = normalizeState(s);
+    expect(n.templates.map((t) => t.startDate)).toEqual(["2026-12-05", undefined, "2026-01-01"]);
+    expect(lessonsOn(n, "2026-11-28").filter((l) => l.templateId === id)).toHaveLength(0);
+    expect(lessonsOn(n, "2026-12-05").filter((l) => l.templateId === id)).toHaveLength(1);
   });
 });

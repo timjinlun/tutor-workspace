@@ -21,10 +21,7 @@ export function TemplatesDrawer({ open, onClose, presetWeekday }: { open: boolea
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
   const cls = studentId.startsWith("class:") ? classes.find((k) => `class:${k.id}` === studentId) : undefined;
   const student = cls ? undefined : (students.find((x) => x.id === studentId) ?? students[0]);
-  /* 学员已报的课排前面；其余课程（比如刚新建的）也能选，选了会自动记到学员名下 */
-  const enrolled = cls ? s.courses.filter((c) => c.id === cls.courseId) : s.courses.filter((c) => (student ? student.courseIds.includes(c.id) : true));
-  const others = cls ? [] : s.courses.filter((c) => !enrolled.includes(c));
-  const courses = [...enrolled, ...others];
+  const courses = cls ? s.courses.filter((c) => c.id === cls.courseId) : s.courses.filter((c) => (student ? student.courseIds.includes(c.id) : true));
   const [courseId, setCourseId] = useState("");
   const effCourse = courses.some((c) => c.id === courseId) ? courseId : (courses[0]?.id ?? "");
   const [wd, setWd] = useState(presetWeekday ?? 1);
@@ -78,8 +75,7 @@ export function TemplatesDrawer({ open, onClose, presetWeekday }: { open: boolea
           </Field>
           <Field label="课程">
             <Select value={effCourse} onChange={(e) => setCourseId(e.target.value)}>
-              {enrolled.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              {others.length > 0 && <optgroup label="其他课程（选了会加到这位学员名下）">{others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>}
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </Field>
         </div>

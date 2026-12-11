@@ -40,7 +40,7 @@ export function lessonsOn(state: State, date: ISODate): DayItem[] {
   const real = state.lessons.filter((l) => l.date === date);
   const covered = new Set(real.map((l) => l.templateId).filter(Boolean));
   const virtual: DayItem[] = state.templates
-    .filter((t) => t.active && t.weekday === wd && !covered.has(t.id))
+    .filter((t) => t.active && t.weekday === wd && !covered.has(t.id) && (!t.startDate || date >= t.startDate))
     .flatMap((t) => {
       if (t.classId) {
         const cls = state.classes.find((c) => c.id === t.classId && c.active);

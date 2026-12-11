@@ -4,6 +4,8 @@ import type { LearningRecord } from "./learning-records/types";
 import { normalizeLearningRecords } from "./learning-records/selectors";
 import { cleanTags } from "./student-profile/selectors";
 import { fromWebExport, isWebExport } from "./web-import";
+import { validISODate } from "./date";
+import { createdDateOfId } from "./id";
 
 export type ID = string;
 export type ISODate = string;
@@ -83,6 +85,8 @@ export interface LessonTemplate {
   weekday: number;
   time: HHMM;
   active: boolean;
+  /** 从哪天开始生效（含当天）；这天之前不生成课。缺省 = 不限（无法推断创建日的老数据） */
+  startDate?: ISODate;
 }
 
 export type LessonStatus = "scheduled" | "done" | "cancelled";
@@ -264,6 +268,13 @@ export function normalizeState(input: Partial<State> | null | undefined): State 
     ? s.settings.pendingCoinDrops.filter(isPendingCoinDrop).map((drop) => ({ ...drop }))
     : [];
   s.students = s.students.map((st, i) => ({ ...st, tags: cleanTags(st.tags), sortOrder: typeof st.sortOrder === "number" ? st.sortOrder : i, archived: !!st.archived }));
+  s.templates = (Array.isArray(s.templates) ? s.templates : []).map((t) => {
+    if (t.startDate && validISODate(t.startDate)) return t;
+    const rest = { ...t };
+    delete rest.startDate;
+    const inferred = createdDateOfId(t.id);
+    return inferred ? { ...rest, startDate: inferred } : rest;
+  });
   s.learningRecords = normalizeLearningRecords(s.learningRecords, new Set(s.students.map((st) => st.id)), new Map(s.lessons.map((l) => [l.id, l.studentId])));
   /* 永远有且只有一位「我」：老库里把第一位老师认作我，空库就建一位 */
   if (!s.teachers.some((t) => t.self)) {

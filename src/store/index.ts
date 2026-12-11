@@ -332,7 +332,13 @@ export const useStore = create<Store>((set, get) => {
     },
 
     addTemplate(input) {
-      commit({ templates: [...get().s.templates, { id: uid("tp"), active: true, ...input, startDate: input.startDate || todayISO() }] });
+      const s = get().s;
+      /* 给学员排了一门还没报的课（比如刚建的新课程）：顺手把这门课记到学员名下 */
+      const enroll = !input.classId && s.courses.some((c) => c.id === input.courseId);
+      commit({
+        templates: [...s.templates, { id: uid("tp"), active: true, ...input, startDate: input.startDate || todayISO() }],
+        ...(enroll ? { students: s.students.map((st) => (st.id === input.studentId && !st.courseIds.includes(input.courseId) ? { ...st, courseIds: [...st.courseIds, input.courseId] } : st)) } : {}),
+      });
     },
     updateTemplate(id, patch) {
       commit({ templates: get().s.templates.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
